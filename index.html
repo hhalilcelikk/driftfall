@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#020407">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Driftfall</title>
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./lib/three/build/three.module.js",
+    "three/addons/": "./lib/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="fx2d"></canvas>
+
+<!-- ============================================================ HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="xpbar"><i id="xpFill"></i></div>
+    <div class="hud-row">
+      <div class="lvl-badge"><span>LV</span><b id="lvl">1</b></div>
+      <div class="isl">
+        <div class="isl-head"><b id="islLabel">1-1</b><span id="biomeName"></span></div>
+        <div id="islPips" class="pips"></div>
+      </div>
+      <div class="hud-tr">
+        <div class="gold"><span id="goldNum">0</span><i class="coin-ico"></i></div>
+        <button id="pauseBtn" class="pause-btn" aria-label="Pause"><i></i><i></i></button>
+      </div>
+    </div>
+    <div id="bossBar" class="boss hidden"><div id="bossName" class="boss-name"></div><div class="bar boss-hp"><div id="bossGhost" class="ghost"></div><div id="bossFill" class="fill"></div></div></div>
+  </div>
+  <div id="toast"></div>
+  <div id="buildBar" class="build-bar"></div>
+</div>
+
+<!-- ============================================================ home: the section map -->
+<div id="title" class="overlay home">
+  <div class="home-top">
+    <div class="logo">DRIFT<span>FALL</span></div>
+    <div class="home-tr">
+      <div class="bank"><span id="bankGold">0</span><i class="coin-ico"></i></div>
+      <button id="armoryBtn" class="btn ghost small" disabled>UPGRADES</button>
+      <button id="soundBtn" class="icon-btn" aria-label="Sound"></button>
+    </div>
+  </div>
+  <div class="home-panel" id="homePanel">
+    <div class="w-eyebrow" id="wEyebrow">SECTION 1 OF 10</div>
+    <div class="w-name" id="wName"></div>
+    <div class="w-tag" id="wTag"></div>
+    <p class="w-blurb" id="wBlurb"></p>
+    <div class="w-sub">FOES</div>
+    <div class="w-foes" id="wFoes"></div>
+    <div class="w-sub">BOSSES</div>
+    <div class="w-bosses" id="wBosses"></div>
+    <div class="w-prog"><div class="pips" id="wPips"></div><span id="wBest"></span></div>
+    <div class="home-actions">
+      <button id="continueBtn" class="btn primary hidden"><span>CONTINUE</span><small id="contInfo"></small></button>
+      <button id="playBtn" class="btn primary" disabled>LOADING…</button>
+    </div>
+    <div class="w-note" id="wNote"></div>
+    <div id="loadInfo"></div>
+  </div>
+  <div class="world-strip">
+    <button id="wPrev" class="w-nav" aria-label="Previous section">&#8249;</button>
+    <div id="worldCards" class="world-cards"></div>
+    <button id="wNext" class="w-nav" aria-label="Next section">&#8250;</button>
+  </div>
+</div>
+<div id="busy" class="busy hidden"></div>
+
+<!-- ============================================================ hero select -->
+<div id="select" class="overlay bottom hidden">
+  <div class="select-head"><div class="eyebrow">CHOOSE YOUR HERO</div><div class="sel-world" id="selWorld"></div></div>
+  <div class="select-wrap">
+    <div id="heroCards" class="hero-cards"></div>
+    <div id="secRow" class="sec-row hidden"><span>SECTION</span><div id="secPick" class="sec-pick"></div></div>
+    <div class="select-actions">
+      <button id="selBack" class="btn ghost small">BACK</button>
+      <button id="selGo" class="btn primary">DROP IN</button>
+    </div>
+    <div class="keys desk">
+      <div><b>W A S D</b><i>move</i></div>
+      <div><i>stand still to shoot</i></div>
+      <div><b>ESC</b><i>pause</i></div>
+      <div><b>M</b><i>sound</i></div>
+    </div>
+    <div class="keys touch-only"><div><i>drag anywhere to move · let go to shoot</i></div></div>
+  </div>
+</div>
+
+<!-- ============================================================ ability cards (level up, chest, angel, devil) -->
+<div id="levelup" class="overlay dim hidden">
+  <div class="modal cards">
+    <div class="eyebrow" id="luEyebrow">LEVEL UP</div>
+    <h2 id="luTitle">CHOOSE AN ABILITY</h2>
+    <div id="luCards" class="up-cards"></div>
+    <div class="modal-foot"><button id="rerollBtn" class="btn ghost small">REROLL <span id="rerollN"></span></button></div>
+  </div>
+</div>
+
+<!-- ============================================================ pause -->
+<div id="pause" class="overlay dim hidden">
+  <div class="modal">
+    <div class="eyebrow">PAUSED</div>
+    <h2>THE ISLAND WAITS</h2>
+    <div class="where" id="pauseWhere"></div>
+    <div class="where faint" id="pauseNote">SAVE &amp; QUIT brings you back to the start of this island.</div>
+    <div id="pauseBuild" class="build"></div>
+    <div class="modal-foot">
+      <button id="resumeBtn" class="btn primary small">RESUME</button>
+      <button id="saveQuitBtn" class="btn ghost small">SAVE &amp; QUIT</button>
+      <button id="quitBtn" class="btn ghost small">ABANDON</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ death -->
+<div id="results" class="overlay dim hidden">
+  <div class="modal wide">
+    <div class="eyebrow" id="resEyebrow">RUN OVER</div>
+    <h2 id="resTitle">THE SKY TOOK YOU</h2>
+    <div id="resStats" class="res-stats"></div>
+    <div id="resDamage" class="res-damage"></div>
+    <div class="modal-foot">
+      <button id="againBtn" class="btn primary small">RETRY</button>
+      <button id="resArmoryBtn" class="btn ghost small">UPGRADES</button>
+      <button id="heroesBtn" class="btn ghost small">MAP</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ section cleared -->
+<div id="section" class="overlay dim hidden">
+  <div class="modal wide">
+    <div class="eyebrow" id="secEyebrow">SECTION 1</div>
+    <h2>SECTION CLEARED</h2>
+    <div class="where" id="secNext"></div>
+    <div id="secStats" class="res-stats"></div>
+    <div class="sub-head"><span>UPGRADE BEFORE THE NEXT SECTION</span><div class="bank"><span id="secGold">0</span><i class="coin-ico"></i></div></div>
+    <div id="secArm" class="arm-list"></div>
+    <div class="modal-foot">
+      <button id="nextBtn" class="btn primary small">ENTER SECTION 2</button>
+      <button id="secTitleBtn" class="btn ghost small">MAP</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ upgrades -->
+<div id="armory" class="overlay dim hidden">
+  <div class="modal wide">
+    <div class="eyebrow">UPGRADES</div>
+    <h2>THE ARMORY</h2>
+    <div class="bank"><span id="armGold">0</span><i class="coin-ico"></i></div>
+    <div id="armList" class="arm-list"></div>
+    <div class="modal-foot"><button id="armBack" class="btn ghost small">BACK</button></div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
