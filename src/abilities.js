@@ -38,6 +38,20 @@ class BasicAttack {
     // prefer a target the shot can reach, unless the blocked one is much closer
     return clear && (cd < bd * 4 || !best) ? clear : best;
   }
+  // aim a little ahead of a moving target so shots meet monsters that strafe or circle
+  aim(tgt) {
+    const H = this.G.hero, cfg = this.cfg;
+    let x = tgt.pos.x, z = tgt.pos.z;
+    const v = tgt.vel;
+    if (v && !cfg.homing) {
+      const vs = Math.hypot(v.x, v.z);
+      if (vs > 0.3 && vs < 14) {
+        const t = Math.min(0.6, Math.hypot(x - H.pos.x, z - H.pos.z) / (cfg.speed || 20)) * 0.85;
+        x += v.x * t; z += v.z * t;
+      }
+    }
+    return Math.atan2(x - H.pos.x, z - H.pos.z);
+  }
   update(dt) {
     const G = this.G, H = G.hero, B = G.build;
     this.cd -= dt;
@@ -46,7 +60,7 @@ class BasicAttack {
     if (!tgt) return;
     const cfg = this.cfg;
     this.cd = 1 / H.stats.rate;
-    const yaw = Math.atan2(tgt.pos.x - H.pos.x, tgt.pos.z - H.pos.z);
+    const yaw = this.aim(tgt);
     H.aimYaw = yaw;
     H.play(cfg.anim, yaw, Math.min(cfg.dur, this.cd * 0.95), { rel: cfg.rel, flip: (this.n++ % 2) === 0 });
     G.fx.after(cfg.delay, () => this.volley(tgt, yaw, 1));
@@ -58,7 +72,7 @@ class BasicAttack {
     if (H.dead || H.moving) return;
     // re-aim at release: the target moved during the wind-up (or died, then take the next one)
     if (!tgt || !tgt.alive || !tgt.landed) tgt = this.target();
-    if (tgt) { yaw = Math.atan2(tgt.pos.x - H.pos.x, tgt.pos.z - H.pos.z); H.aimYaw = yaw; }
+    if (tgt) { yaw = this.aim(tgt); H.aimYaw = yaw; }
     const S = H.stats;
     const front = 1 + B.lv('frontShot');
     const lanes = front === 1 ? [0] : front === 2 ? [-0.32, 0.32] : [-0.48, 0, 0.48];

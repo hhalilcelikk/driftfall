@@ -12,8 +12,8 @@ import { laneDist } from './hazards.js';
 //  cinder bombs roll in and blow up, obsidian brutes charge down long lanes.
 // =====================================================================================
 
-const RED = [1.3, 0.16, 0.5], RED2 = [1.7, 0.7, 1.2];
-const base = { tele: 0.8, fall: 0.38, shake: 0.06, landR: 1.2, mass: 1, shadowR: 0.9, cast: false, xp: [0, 1], gold: 0.08 };
+export const RED = [1.3, 0.16, 0.5], RED2 = [1.7, 0.7, 1.2];
+export const base = { tele: 0.8, fall: 0.38, shake: 0.06, landR: 1.2, mass: 1, shadowR: 0.9, cast: false, xp: [0, 1], gold: 0.08 };
 
 export const FOE_TYPES = {
   // ---------------------------------------------------------------- Amethyst Hollow
@@ -45,21 +45,21 @@ export const FOE_TYPES = {
     mass: 8, shadowR: 2.6, cast: true, big: true, parts: ['Body', 'Head', 'ArmL', 'ArmR', 'LegL', 'LegR'] },
 };
 
-const pal = e => PAL[e.type.pal] || PAL.enemy;
-const aimYaw = (e, H) => Math.atan2(H.pos.x - e.pos.x, H.pos.z - e.pos.z);
-function shoot(E, e, yaw, v, k = 1, y = 1.4, r = 0.35) {
+export const pal = e => PAL[e.type.pal] || PAL.enemy;
+export const aimYaw = (e, H) => Math.atan2(H.pos.x - e.pos.x, H.pos.z - e.pos.z);
+export function shoot(E, e, yaw, v, k = 1, y = 1.4, r = 0.35) {
   E.G.proj.spawn({
     kind: 'orb', team: 'enemy', pos: new THREE.Vector3(e.pos.x + Math.sin(yaw) * e.radius * 0.6, y, e.pos.z + Math.cos(yaw) * e.radius * 0.6),
     vel: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(v), life: 3.4, radius: r, dmg: Math.round(e.type.dmg * k * e.dmgMul), pal: pal(e), y,
   });
 }
 // touching the hero hurts (when on the ground and not stunned)
-function contact(E, e, d, k = 1) {
+export function contact(E, e, d, k = 1) {
   const H = E.G.hero;
   if (e.lift <= 0.2 && e.stun <= 0 && d < e.radius + H.radius + 0.05) H.hurt(Math.round(e.type.dmg * k * e.dmgMul), e.pos);
 }
 // free spot near the hero for blinks: on the island, off obstacles and pools
-function spotNear(E, r0, r1) {
+export function spotNear(E, r0, r1) {
   const G = E.G, H = G.hero, W = G.world;
   for (let i = 0; i < 30; i++) {
     const a = rand(0, TAU), r = rand(r0, r1);

@@ -326,6 +326,8 @@ export class Projectiles {
           if (H.hurt(p.dmg, p.pos)) {
             fx.glow(p.pos, 1.1, p.pal.main, 0.15, 0.7);
             fx.spark(p.pos, 8, p.pal.main, { speed: 6, size: 0.05, life: 0.3 });
+            // (enemy orbs of the later worlds can chill, poison or push on a hit)
+            if (p.onHit) { try { p.onHit(G, H, p); } catch (err) { console.error(err); } }
             this._end(p);
           }
         }

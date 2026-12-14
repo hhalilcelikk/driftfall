@@ -1,7 +1,7 @@
 // =====================================================================================
 //  The ten worlds. Section n is world n: its own island palette, props, pools, sky, light,
-//  weather, monsters and two bosses. Worlds marked ready: false are on the map but locked
-//  ("in the making") until their monsters are built.
+//  weather, monsters and two bosses. Worlds 1-3 are defined here; worlds 4-10 keep their
+//  names and colours here and bring everything else from their own modules in src/w/.
 // =====================================================================================
 
 // layouts each world favours (island.js); boss islands pick from bossLayouts
@@ -107,7 +107,7 @@ export const WORLDS = [
     foeInfo: [['Magma Slugs', 'Leave burning ground behind them.'], ['Fire Imps', 'Blink close and throw fireballs.'],
       ['Cinder Bombs', 'Roll in and explode. Shoot them early.'], ['Obsidian Brutes', 'Charge a long lane. Rocks stun them.']],
   },
-  // ---------------------------------------------------------------- in the making
+  // ---------------------------------------------------------------- worlds 4-10 (completed by src/w/w4.js ... w10.js)
   { id: 'frostveil', n: 4, ready: false, name: 'Frostveil Peaks', tag: 'Snow, ice and pines', color: '#9fe4ff',
     blurb: 'Snowbound peaks with frozen pines and ice that cracks underfoot. Wolves hunt in packs; yetis throw boulders of ice.',
     top: ['#5a6878', '#7d8ea0', '#a8b8c8', '#d8e2ea'], cliff: { a: '#5a6678', b: '#46505f', moss: '#6a7d90', deep: '#1c2230', vein: '#8fe8ff', lip: '#c0ccd8' },
@@ -147,8 +147,8 @@ export const WORLDS = [
 export const SECTIONS = WORLDS.length;
 export const bossNames = W => W.bosses ? W.bosses.map(b => b.name) : (W.bossNames || []);
 
-// worlds still in the making get a look-alike island on the map: their palette and sky,
-// neutral rock props and a pool in their colour (their monsters are not built yet)
+// a world whose module did not load still gets a look-alike island on the map: its palette
+// and sky, neutral rock props and a pool in its colour
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const lin = c => c.map(v => Math.pow(v, 2.2));
 const mul = (c, k) => c.map(v => v * k);

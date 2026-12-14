@@ -14,8 +14,8 @@ import { laneDist } from './hazards.js';
 //  and its second move list.
 // =====================================================================================
 
-const RED = [1.3, 0.16, 0.5], RED2 = [1.7, 0.7, 1.2];
-const FIRE = [1.4, 0.35, 0.08], FIRE2 = [1.7, 0.9, 0.3];
+export const RED = [1.3, 0.16, 0.5], RED2 = [1.7, 0.7, 1.2];
+export const FIRE = [1.4, 0.35, 0.08], FIRE2 = [1.7, 0.9, 0.3];
 
 // ------------------------------------------------------------------ gapped shockwave rings
 const RING_VERT = `
@@ -129,11 +129,11 @@ class GapRings {
 }
 
 // ------------------------------------------------------------------ helpers
-const predict = (H, lead) => new THREE.Vector3(H.pos.x + H.vel.x * lead, 0, H.pos.z + H.vel.z * lead);
-const faceTo = (e, x, z, k, dt) => { e.facing = angleDamp(e.facing, Math.atan2(x - e.pos.x, z - e.pos.z), k, dt); };
+export const predict = (H, lead) => new THREE.Vector3(H.pos.x + H.vel.x * lead, 0, H.pos.z + H.vel.z * lead);
+export const faceTo = (e, x, z, k, dt) => { e.facing = angleDamp(e.facing, Math.atan2(x - e.pos.x, z - e.pos.z), k, dt); };
 
 // distance a body of radius r can travel from p along dir before an obstacle or the rim
-function laneLength(W, p, dir, r, max) {
+export function laneLength(W, p, dir, r, max) {
   let L = 0;
   const q = new THREE.Vector3();
   for (let s = 0.5; s <= max; s += 0.5) {
@@ -147,7 +147,7 @@ function laneLength(W, p, dir, r, max) {
   return L;
 }
 // nearest spot a body of radius r fits at, near (x, z)
-function landSpot(W, x, z, r) {
+export function landSpot(W, x, z, r) {
   const q = new THREE.Vector3(x, 0, z);
   W.poly.clampInside(q, r * 0.7);
   for (let k = 0; k < 12; k++) {
@@ -415,7 +415,7 @@ export const MOVES = {
 };
 
 // ------------------------------------------------------------------ moves of the later worlds
-const bpal = e => PAL[e.type.pal] || PAL.enemy;
+export const bpal = e => PAL[e.type.pal] || PAL.enemy;
 
 // lines of crystal spikes burst out of the ground toward the hero
 MOVES.spikes = {
@@ -586,6 +586,7 @@ export class BossBrain {
   constructor(E) {
     this.E = E;
     this.G = E.G;
+    this.MOVES = MOVES;
     this.rings = new GapRings(E.G.scene);
     this.timed = [];
   }
@@ -616,11 +617,15 @@ export class BossBrain {
       e.state = 'chase';
       if (B.cd <= 0 && e.stun <= 0 && H && !H.dead) this.begin(e, c);
     }
-    if (!B.act || (B.act.kind !== 'leap' && !(B.act.kind === 'burrow' && B.act.phase !== 'dive' && B.act.phase !== 'rise'))) {
+    // a move can hold the boss off the ground (noMove) or set its run animation (run)
+    const M = B.act ? MOVES[B.act.kind] : null;
+    const held = B.act && (B.act.kind === 'leap' || (B.act.kind === 'burrow' && B.act.phase !== 'dive' && B.act.phase !== 'rise') || (M && M.noMove && M.noMove(B.act, e)));
+    if (!held) {
       const d = E._move(e, dt, B.act ? 0 : speed);
       if (!B.act && H && d < e.radius * 0.8 + H.radius) H.hurt(Math.round(T.dmg * e.dmgMul), e.pos);
     }
-    E._place(e, dt, B.act && B.act.kind === 'charge' && B.act.phase === 'run' ? 1.2 : Math.hypot(e.vel.x, e.vel.z) / T.speed);
+    const run = M && M.run ? M.run(B.act, e) : null;
+    E._place(e, dt, run != null ? run : B.act && B.act.kind === 'charge' && B.act.phase === 'run' ? 1.2 : Math.hypot(e.vel.x, e.vel.z) / T.speed);
     if (Math.random() < dt * 3) G.fx.embers({ x: e.pos.x, y: 2.5 * s, z: e.pos.z }, 1, bpal(e).main, 0.8 * s, 1.2);
   }
   begin(e, c) {
@@ -664,6 +669,10 @@ export class BossBrain {
     if (A.beam) { A.beam.hold = false; A.beam.life = A.beam.t + 0.2; }
     if (A.kind === 'leap' && !A.landed) { e.lift = 0; e.air = false; }
     if (A.kind === 'burrow') { e.lift = 0; e.sink = 0; if (e.alive) e.landed = true; }
+    // moves of the later worlds keep any extra ground marks in A.decals, and may tidy up after themselves
+    if (A.decals) { for (const d of A.decals) fx.releaseDecal(d); A.decals.length = 0; }
+    const M = MOVES[A.kind];
+    if (M && M.cleanup) { try { M.cleanup({ G: this.G, E: this.E, e, B, A, s: e.scale / e.type.scale, rage: B.rage, H: this.G.hero }); } catch (err) { console.error(err); } }
     B.act = null;
   }
   end(e) {

@@ -1,4 +1,5 @@
 import { HEROES, HERO_ORDER, ABILITIES, META, META_ORDER, svgIcon, ROMAN, saveMeta, ISLAND_KIND } from './data.js';
+import { guideCards } from './guide.js';
 import { WORLDS, bossNames } from './worlds.js';
 import { SAVE, persist, worldRecord } from './save.js';
 import { fmtTime } from './util.js';
@@ -50,6 +51,9 @@ export class Screens {
     tap('nextBtn', () => G.nextSection());
     tap('secTitleBtn', () => { G.audio.play('click'); G.toTitle(); });
     tap('armBack', () => { G.audio.play('click'); this.closeArmory(); });
+    tap('howBtn', () => { G.audio.play('click'); this.howTo(true); });
+    tap('howOk', () => { G.audio.play('click'); this.howTo(false); });
+    tap('howGuide', () => { SAVE.settings.guideDone = false; persist(); G.audio.play('select'); this._howGuide(); });
     this._worldCards();
     this._sound();
     // swipe across the map to change section
@@ -69,7 +73,23 @@ export class Screens {
     this.current = name;
     for (const o of OVERLAYS) $(o).classList.toggle('hidden', o !== name);
   }
-  hideAll() { this.current = null; for (const o of OVERLAYS) $(o).classList.add('hidden'); }
+  // HOW TO PLAY: the guide's cards on one page, and a switch to play the guide again
+  howTo(open) {
+    this.howOpen = open;
+    if (open) {
+      const C = guideCards(this.G.input.touch);
+      $('howCards').innerHTML = ['move', 'danger', 'shoot', 'level', 'portal', 'tips']
+        .map(k => `<div class="how-card ${k}">${C[k].art}<b>${C[k].title}</b><span>${C[k].text}</span></div>`).join('');
+      this._howGuide();
+    }
+    $('howto').classList.toggle('hidden', !open);
+  }
+  _howGuide() {
+    const on = !SAVE.settings.guideDone;
+    $('howGuide').textContent = on ? 'GUIDE ON FOR YOUR NEXT RUN' : 'REPLAY THE GUIDE';
+    $('howGuide').disabled = on;
+  }
+  hideAll() { this.current = null; for (const o of OVERLAYS) $(o).classList.add('hidden'); this.howOpen = false; $('howto').classList.add('hidden'); }
 
   // ---------------------------------------------------------------- title
   loaded() {
@@ -121,17 +141,17 @@ export class Screens {
     // the strip of sections
     [...$('worldCards').children].forEach((c, i) => {
       const V = WORLDS[i], rec = M.worlds[V.n] || {};
-      const soon = !V.ready, locked = !soon && V.n > unlocked, cleared = (rec.clears || 0) > 0;
-      c.className = 'wcard' + (V.n === this.world ? ' sel' : '') + (soon ? ' soon' : '') + (locked ? ' locked' : '') + (cleared ? ' cleared' : '');
-      c.querySelector('.wc-st').innerHTML = soon ? 'SOON' : locked ? LOCK : cleared ? CHECK : run && run.section === V.n ? '●' : '';
+      const locked = !V.ready || V.n > unlocked, cleared = (rec.clears || 0) > 0;
+      c.className = 'wcard' + (V.n === this.world ? ' sel' : '') + (locked ? ' locked' : '') + (cleared ? ' cleared' : '');
+      c.querySelector('.wc-st').innerHTML = locked ? LOCK : cleared ? CHECK : run && run.section === V.n ? '●' : '';
     });
     const sel = $('worldCards').children[this.world - 1];
     if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest', inline: 'center', behavior: this.homeShown ? 'smooth' : 'auto' });
     this.homeShown = true;
     // the panel
-    const soon = !W.ready, locked = !soon && W.n > unlocked;
+    const locked = !W.ready || W.n > unlocked;
     const rec = M.worlds[W.n] || {};
-    $('wEyebrow').innerHTML = `SECTION ${W.n} OF ${WORLDS.length}${soon ? '<span class="w-soon">IN THE MAKING</span>' : locked ? '<span class="w-soon">LOCKED</span>' : ''}`;
+    $('wEyebrow').innerHTML = `SECTION ${W.n} OF ${WORLDS.length}${locked ? '<span class="w-lock">LOCKED</span>' : ''}`;
     $('wName').textContent = W.name;
     $('wTag').textContent = W.tag;
     $('wBlurb').textContent = W.blurb;
@@ -143,7 +163,6 @@ export class Screens {
     const best = rec.best || 0, done = best > 10 ? 10 : Math.max(0, best - 1);
     const here = run && run.section === W.n ? run.island : 0;
     $('wPips').innerHTML = ISLAND_KIND.map((k, i) => `<i class="${k === 'boss' ? 'boss' : k === 'elite' ? 'elite' : ''}${i < done ? ' done' : ''}${i + 1 === here ? ' now' : ''}"></i>`).join('');
-    $('wPips').parentElement.classList.toggle('hidden', soon);
     $('wBest').textContent = rec.clears ? `CLEARED ×${rec.clears} · BEST ${fmtTime(rec.time)}` : best ? `REACHED ISLAND ${W.n}-${Math.min(10, best)}` : locked ? '' : 'NOT EXPLORED YET';
     // buttons
     const cont = $('continueBtn'), play = $('playBtn');
@@ -152,12 +171,12 @@ export class Screens {
       const h = HEROES[run.hero];
       $('contInfo').textContent = `SECTION ${run.section}-${run.island} · ${h ? h.name : run.hero} LV ${run.level || 1}`;
     }
-    play.disabled = soon || locked;
+    play.disabled = locked;
     play.classList.toggle('ghost', !!run && !this.confirmNew);
     play.classList.toggle('primary', !run || !!this.confirmNew);
     play.classList.toggle('warn', !!this.confirmNew);
-    play.textContent = soon ? 'IN THE MAKING' : locked ? 'LOCKED' : this.confirmNew ? 'START OVER?' : run ? 'NEW RUN' : 'PLAY';
-    $('wNote').textContent = soon ? 'ITS MONSTERS AND BOSSES ARE BEING BUILT' : locked ? `CLEAR SECTION ${W.n - 1} TO UNLOCK`
+    play.textContent = locked ? 'LOCKED' : this.confirmNew ? 'START OVER?' : run ? 'NEW RUN' : 'PLAY';
+    $('wNote').textContent = locked ? `CLEAR SECTION ${W.n - 1} TO UNLOCK`
       : this.confirmNew ? `TAP AGAIN · ENDS YOUR RUN ON ${run.section}-${run.island}` : '';
   }
   homePlay() {
@@ -289,9 +308,11 @@ export class Screens {
     $('secStats').innerHTML = this._stats(r);
     const N = WORLDS[r.section], nb = $('nextBtn');
     nb.classList.toggle('hidden', !N);
-    nb.disabled = !N || !N.ready;
-    nb.textContent = !N ? '' : N.ready ? `ENTER SECTION ${N.n}` : `SECTION ${N.n} · IN THE MAKING`;
-    $('secNext').textContent = !N ? 'EVERY SECTION CLEARED' : N.ready ? `NEXT · ${N.name.toUpperCase()}` : 'MORE SECTIONS ARE ON THE WAY';
+    nb.disabled = !N;
+    nb.textContent = N ? `ENTER SECTION ${N.n}` : '';
+    $('secNext').textContent = N ? `NEXT · ${N.name.toUpperCase()}` : 'ALL TEN SECTIONS CLEARED · THE VOID FALLS SILENT';
+    $('secTitle').textContent = !N ? 'DRIFTFALL CLEARED' : 'SECTION CLEARED';
+    $('secArmHead').textContent = N ? 'UPGRADE BEFORE THE NEXT SECTION' : 'SPEND YOUR GOLD';
     if (N && N.ready) { this.world = N.n; this.section = N.n; }
     this._armList($('secArm'), $('secGold'));
     this.show('section');

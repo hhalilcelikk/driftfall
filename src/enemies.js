@@ -215,6 +215,9 @@ export class Enemies {
     if (e.decal) { fx.releaseDecal(e.decal); e.decal = null; }
     if (e.fuseDec) { fx.releaseDecal(e.fuseDec); e.fuseDec = null; }
     if (e.lanes) { for (const L of e.lanes) fx.releaseDecal(L.dec); e.lanes = null; }
+    // the later worlds' monsters keep any other ground marks in e.decals, and may tidy up after themselves
+    if (e.decals) { for (const d of e.decals) fx.releaseDecal(d); e.decals.length = 0; }
+    if (e.type.onDrop) { try { e.type.onDrop(this, e); } catch (err) { console.error(err); } }
   }
 
   kill(e) {
@@ -230,12 +233,15 @@ export class Enemies {
     const pal = PAL[e.type.pal] || PAL.enemy;
     if (e.type.onDeath && ON_DEATH[e.type.onDeath]) ON_DEATH[e.type.onDeath](this, e);
     this._dropTelegraphs(e);
+    // marked attacks it owns that have not landed yet are called off (bosses do this in _bossDown)
+    if (!e.boss && G.hazards) G.hazards.dropOwner(e);
     fx.glow(p, 0.9 * k, pal.main, 0.18, 0.55);
     fx.spark(p, Math.round(7 * k), pal.main, { speed: 7 * Math.sqrt(k), up: 4, size: 0.05, life: 0.4 });
     fx.smoke(p, Math.round(2 + 1.5 * k), { size: 0.55 * k, spread: 0.3 * k, rise: 0.9, opacity: 0.55, life: 1.0, color: [0.05, 0.015, 0.05] });
-    fx.splat(e.pos.x, e.pos.z, 0.55 * k + 0.35, [0.11, 0.018, 0.1, 0.8], 7);
-    fx.debris('bit', p, Math.round(2 + 2 * k), { speed: 4, up: 5, scale: 0.14, life: 4 });
-    if (e.type.key !== 'mite' && !e.type.float) fx.debris('chitin', p, Math.round(3 * k), { speed: 4, up: 5, scale: 0.12 * Math.sqrt(k), life: 3 });
+    // (a monster type can choose its own stain and debris: splat rgba, bits / chunks debris kinds, or null for none)
+    fx.splat(e.pos.x, e.pos.z, 0.55 * k + 0.35, e.type.splat || [0.11, 0.018, 0.1, 0.8], 7);
+    if (e.type.bits !== null) fx.debris(e.type.bits || 'bit', p, Math.round(2 + 2 * k), { speed: 4, up: 5, scale: 0.14, life: 4 });
+    if (e.type.chunks !== null && e.type.key !== 'mite' && (!e.type.float || e.type.chunks)) fx.debris(e.type.chunks || 'chitin', p, Math.round(3 * k), { speed: 4, up: 5, scale: 0.12 * Math.sqrt(k), life: 3 });
     if (big) {
       fx.debris('rock', e.pos, 16, { speed: 7, up: 9, scale: 0.22 });
       fx.shock(e.pos, 5 * k / 2, pal.main, { life: 0.45, thick: 0.08, color2: pal.core });
@@ -455,7 +461,9 @@ export class Enemies {
         e.pos.x += sx / dd * push * wE * 1.6; e.pos.z += sz / dd * push * wE * 1.6;
       }
     }
-    G.world.resolve(e.pos, e.radius);
+    // ghosts drift through rocks and over pools; everything stays on the island
+    if (e.type.ghost) { if (G.world.poly) G.world.poly.clampInside(e.pos, e.radius * 0.6); }
+    else G.world.resolve(e.pos, e.radius);
     if (speed !== 0 && e.stun <= 0 && e.blind <= 0) {
       // face the way it walks when going round something, otherwise face the hero
       const vx = e.pathing ? e.vel.x : dx, vz = e.pathing ? e.vel.z : dz;

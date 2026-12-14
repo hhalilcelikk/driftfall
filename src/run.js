@@ -227,6 +227,7 @@ export class Runner {
   enterIsland(n) {
     const G = this.G;
     this.island = n;
+    if (G.guide) G.guide.onIsland(n);
     const plan = this.plan[n - 1];
     const sect = this.section;
     this.kind = plan.kind;
@@ -395,7 +396,9 @@ export class Runner {
         if (G.state === 'play' && this.t > 0.1) { this.phase = 'intro'; this.t = 0; }
         break;
       case 'intro':
-        if (this.t > (this.kind === 'boss' ? 1.0 : 0.6)) { this._spawnWave(0); this.phase = 'wave'; this.t = 0; }
+        // (the first-run guide holds the first wave until the player has tried moving)
+        if (G.guide && G.guide.holdWave(this)) break;
+        if (this.t > (this.kind === 'boss' ? 1.0 : 0.6)) { this._spawnWave(0); this.phase = 'wave'; this.t = 0; if (G.guide) G.guide.onWave(); }
         break;
       case 'wave': {
         const W = this.waves[this.wave];
@@ -456,6 +459,7 @@ export class Runner {
     }
     G.hud.toast(this.kind === 'boss' ? 'BOSS DEFEATED' : 'ISLAND CLEARED', 'the portal is open');
     G.fx.after(0.5, () => this.portal.activate());
+    if (G.guide) G.guide.onCleared(this);
     // after the first boss: an angel, or a devil if the boss never touched you
     if (this.kind === 'boss') {
       const kind = H.hitThisIsland === 0 || Math.random() < 0.25 ? 'devil' : 'angel';

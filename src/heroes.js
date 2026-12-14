@@ -253,6 +253,7 @@ export class Hero {
     this.recalc();
     this.hp = this.stats.maxHp;
     this.invuln = 0; this.hurtT = 0; this.flash = 0; this.dead = false;
+    this.slowK = 1; this.slowT = 0;
     this.act = null; this.air = null; this.t = 0;
     this.moving = false; this.still = 0;
     this.revives = G.meta.ranks.revive ? 1 : 0;
@@ -340,6 +341,7 @@ export class Hero {
     this.model.position.set(p.x, 0, p.z);
     this.facing = this.yaw = Math.PI;
     this.act = null; this.still = 0;
+    this.slowK = 1; this.slowT = 0;
   }
 
   // play an animation; prio animations are not interrupted by the auto attack
@@ -386,6 +388,13 @@ export class Hero {
     G.audio.play('level');
     G.skills.nova(this.pos, 7, PAL.sigil, 0);
   }
+  // the later worlds' frost, mud and webs slow the hero for a moment (the strongest slow wins)
+  slow(k, dur, color = null) {
+    if (this.dead) return;
+    this.slowK = this.slowT > 0 ? Math.min(this.slowK, k) : k;
+    this.slowT = Math.max(this.slowT, dur);
+    this.slowColor = color;
+  }
   heal(n, show = true) {
     const before = this.hp;
     this.hp = Math.min(this.stats.maxHp, this.hp + n);
@@ -406,7 +415,13 @@ export class Hero {
     this.still = this.moving ? 0 : this.still + dt;
 
     // ---------------- movement (snappy: Archero heroes stop dead to shoot)
-    const tx = this.moveDir.x * this.stats.speed, tz = this.moveDir.z * this.stats.speed;
+    if (this.slowT > 0) {
+      this.slowT -= dt;
+      if (this.slowT <= 0) this.slowK = 1;
+      else if (Math.random() < dt * 8) G.fx.motes({ x: this.pos.x, y: 0.3, z: this.pos.z }, 1, this.slowColor || PAL.frost.main, { radius: 0.5, rise: 0.9, life: 0.6, size: 0.05 });
+    }
+    const spdNow = this.stats.speed * (this.slowT > 0 ? this.slowK : 1);
+    const tx = this.moveDir.x * spdNow, tz = this.moveDir.z * spdNow;
     const k = this.moving ? 18 : 22;
     this.vel.x = damp(this.vel.x, tx, k, dt);
     this.vel.z = damp(this.vel.z, tz, k, dt);

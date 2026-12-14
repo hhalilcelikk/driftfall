@@ -325,7 +325,11 @@ export class World {
     // cinder cracks
     const fx = this.G.fx;
     this.cinders = isl.cinders;
-    for (const c of isl.cinders) this.decals.push(fx.decal(DECAL.cinder, c.x, c.z, c.r * 1.25, { color: [1.0, 0.28, 0.06], color2: [0.4, 0.06, 0.02], manual: true, pull: 0.6, alpha: 0.7, gain: 0.5, persistent: true }));
+    const CR = (isl.biome && isl.biome.cracks) || null;
+    this.crackMotes = CR ? CR.motes || null : null;
+    this.crackEmbers = !CR || !!CR.embers;
+    const ck = CR && CR.decal != null ? (typeof CR.decal === 'string' ? DECAL[CR.decal] : CR.decal) : DECAL.cinder;
+    for (const c of isl.cinders) this.decals.push(fx.decal(ck, c.x, c.z, c.r * 1.25, { color: (CR && CR.color) || [1.0, 0.28, 0.06], color2: (CR && CR.color2) || [0.4, 0.06, 0.02], manual: true, pull: 0.6, alpha: (CR && CR.alpha) || 0.7, gain: 0.5, persistent: true }));
     this._fillGrass();
     this._placeStrands();
     this._buildNav();
@@ -838,7 +842,8 @@ export class World {
     for (const c of this.cinders) {
       if (Math.random() < dt * 14) {
         const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * c.r;
-        fx.embers({ x: c.x + Math.cos(a) * r, y: 0.1, z: c.z + Math.sin(a) * r }, 1, C.ember, 0.1, 1.3);
+        if (this.crackEmbers) fx.embers({ x: c.x + Math.cos(a) * r, y: 0.1, z: c.z + Math.sin(a) * r }, 1, C.ember, 0.1, 1.3);
+        else if (this.crackMotes) fx.motes({ x: c.x + Math.cos(a) * r, y: 0.1, z: c.z + Math.sin(a) * r }, 1, this.crackMotes, { radius: 0.2, rise: 1.1, life: 1.0, size: 0.05 });
       }
     }
     // islets bob

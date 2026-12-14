@@ -346,7 +346,8 @@ export function buildIsland(G, spec) {
   for (let i = 0; i < 7; i++) {
     const th = rng() * TAU, r = R(th) * lerp(0.97, 1.01, rng());
     const y = -lerp(0.9, cliffH * 0.85, rng());
-    const o = place(['Rock_A', 'Rock_B', 'Rock_C', 'Rock_D'][i % 4], rx * r * Math.cos(th), rz * r * Math.sin(th), { s: lerp(1.1, 2.0, rng()), y, cast: false });
+    const rocks = B.rocks || ['Rock_A', 'Rock_B', 'Rock_C', 'Rock_D'];
+    const o = place(rocks[i % rocks.length], rx * r * Math.cos(th), rz * r * Math.sin(th), { s: lerp(1.1, 2.0, rng()), y, cast: false });
     o.rotation.x = (rng() - 0.5) * 0.8;
   }
   for (let i = 0; i < 6; i++) {
@@ -372,8 +373,9 @@ export function buildIsland(G, spec) {
   // portal frame: two stones flanking the gate
   for (const sx of [-1, 1]) {
     const x = portal.x + sx * 1.75, z = portal.z - 0.2;
-    const o = place('Pillar_Short', x, z, { s: 0.8, rot: sx > 0 ? 0.3 : -0.3 });
-    const r = propRadius(assets, 'Pillar_Short') * 0.8;
+    const ps = B.portalStone || 'Pillar_Short';
+    const o = place(ps, x, z, { s: 0.8, rot: sx > 0 ? 0.3 : -0.3 });
+    const r = propRadius(assets, ps) * 0.8;
     colliders.push({ x, z, r, tall: true });
   }
 
@@ -389,6 +391,9 @@ export function buildIsland(G, spec) {
     braziers.push({ x: b.x, z: b.z });
   }
 
+  // props a world tags as rocks ([name, weight, 'rock']) sit sunk into the ground like the stock rocks
+  const hasTag = (list, name, tag) => !!(list || []).find(o => o[0] === name && o[2] && o[2].split(/[ ,|]+/).includes(tag));
+  const isRockName = name => name.startsWith('Rock') || hasTag(B.obstacles, name, 'rock') || hasTag(B.obstacles, name, 'small') || hasTag(B.edge, name, 'rock') || hasTag(B.poolEdge, name, 'rock') || hasTag(B.inner, name, 'rock');
   const pickW = list => {
     let sum = 0;
     for (const o of list) sum += o[1];
@@ -444,8 +449,9 @@ export function buildIsland(G, spec) {
       const px = x + nx * d, pz = z + nz * d;
       if (Math.hypot(px - start.x, pz - start.z) < 2.4 || Math.hypot(px - portal.x, pz - portal.z) < 3) continue;
       const type = pickW(list);
-      const sc = type.startsWith('Rock') ? lerp(0.35, 0.7, rng()) : lerp(0.55, 0.9, rng());
-      place(type, px, pz, { s: sc, y: type.startsWith('Rock') ? -0.12 * sc : 0, cast: false });
+      const rk = isRockName(type);
+      const sc = rk ? lerp(0.35, 0.7, rng()) : lerp(0.55, 0.9, rng());
+      place(type, px, pz, { s: sc, y: rk ? -0.12 * sc : 0, cast: false });
     }
   };
   const addPool = (cx, cz, rad) => {
@@ -531,6 +537,9 @@ export function buildIsland(G, spec) {
   // ---------------------------------------------------------------- obstacles
   const byCat = cat => {
     const names = B.obstacles.map(o => o[0]);
+    // a world can tag its own props with the categories they stand in for: [name, weight, 'tall rock', fit]
+    const tagged = B.obstacles.filter(o => o[2] && o[2].split(/[ ,|]+/).includes(cat)).map(o => o[0]);
+    if (tagged.length) return tagged[Math.floor(rng() * tagged.length)];
     const want = {
       tall: ['Pillar_Tall', 'Crystal_Violet_Big', 'GiantShroom', 'Basalt', 'DeadTree', 'Pillar_Short'],
       short: ['Pillar_Short', 'Block', 'Basalt', 'Obsidian'], block: ['Block', 'Basalt', 'Pillar_Short', 'Crystal_Violet_Big'],
@@ -554,17 +563,18 @@ export function buildIsland(G, spec) {
     const name = byCat(cat);
     const [s0, s1] = SCALE[cat] || [1, 1.2];
     let s = lerp(s0, s1, rng());
-    if (FIT[name] && cat !== 'shroom') s = FIT[name] * lerp(0.9, 1.05, rng());
+    const fit = FIT[name] || (B.obstacles.find(o => o[0] === name) || [])[3];
+    if (fit && (cat !== 'shroom' || !FIT[name])) s = fit * lerp(0.9, 1.05, rng());
     if (name === 'GiantShroom') s = lerp(0.5, 0.6, rng());
     // the giant mushroom only blocks with its stem; its cap overhangs
     const r = name === 'GiantShroom' ? 3.2 * s * 0.28 : propRadius(assets, name) * s;
     if (!free(x, z, r, gap ?? (cat === 'rock' && used.length > 2 ? 1.0 : 1.9))) return false;
-    const isRock = name.startsWith('Rock');
+    const isRock = isRockName(name);
     const o = place(name, x, z, { s, y: isRock ? -0.18 * s : 0 });
     used.push({ x, z, r });
     const tall = !isRock || s > 1.8;
     colliders.push({ x, z, r: r * (isRock ? 0.9 : 0.95), tall });
-    if (!isRock && name !== 'Crystal_Violet') occluders.push(o);
+    if (!isRock && name !== 'Crystal_Violet' && !hasTag(B.obstacles, name, 'low')) occluders.push(o);
     return true;
   };
   let layout = LAYOUTS[spec.layout];
@@ -601,13 +611,15 @@ export function buildIsland(G, spec) {
     if (Math.hypot(x - portal.x, z - portal.z) < 3.4) continue;
     let type = pickW(B.edge);
     let s = lerp(0.7, 1.4, rng());
-    if (type.startsWith('Rock')) s = lerp(0.45, 1.25, rng() * rng() + 0.15);
+    if (isRockName(type)) s = lerp(0.45, 1.25, rng() * rng() + 0.15);
     const south = Math.sin(th) > 0.3;
-    if (south) { s *= 0.7; if (type.startsWith('Crystal') || type === 'Bulbs') type = 'Fern'; }
-    const rr = (type.startsWith('Rock') ? 0.8 : 0.5) * s;
+    // the near (camera) side keeps low plants so nothing tall hides the fight
+    if (south) { s *= 0.7; if (type.startsWith('Crystal') || type === 'Bulbs' || hasTag(B.edge, type, 'tall')) type = B.lowEdge || 'Fern'; }
+    const rk = isRockName(type);
+    const rr = (rk ? 0.8 : 0.5) * s;
     if (dress.some(d => Math.hypot(d.x - x, d.z - z) < d.r + rr * 0.8)) continue;
     dress.push({ x, z, r: rr });
-    place(type, x, z, { s, y: type.startsWith('Rock') ? -0.15 * s : 0, cast: type.startsWith('Rock') });
+    place(type, x, z, { s, y: rk ? -0.15 * s : 0, cast: rk });
   }
   const inner = B.inner || [['Mushrooms_Teal', 0.3], ['Bulbs', 0.25], ['Fern', 0.25], ['Mushrooms_Violet', 0.2]];
   for (let i = 0, tries = 0; i < 6 && tries < 120; tries++) {
@@ -621,9 +633,11 @@ export function buildIsland(G, spec) {
   }
 
   // cinder patches (glowing cracks) for the ember biome
+  // (other worlds: B.cracks = { decal, color, color2, n, motes } for their own glowing ground patches)
   const cinders = [];
-  if (B.cinder) {
-    for (let i = 0, tries = 0; i < 2 && tries < 60; tries++) {
+  if (B.cinder || B.cracks) {
+    const nC = (B.cracks && B.cracks.n) || 2;
+    for (let i = 0, tries = 0; i < nC && tries < 60; tries++) {
       const q = poly.randomPoint(rng, 3);
       if (Math.hypot(q.x - start.x, q.z - start.z) < 5 || Math.hypot(q.x - portal.x, q.z - portal.z) < 5) continue;
       cinders.push({ x: q.x, z: q.z, r: lerp(2.4, 3.4, rng()) });

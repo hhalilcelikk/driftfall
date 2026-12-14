@@ -20,6 +20,8 @@ import { HEROES, HERO_ORDER, META, ABILITIES, loadMeta, saveMeta } from './data.
 import { SAVE, persist, worldRecord } from './save.js';
 import { Diorama } from './home.js';
 import { WORLDS, worldFor } from './worlds.js';
+import './w/index.js';
+import { Guide } from './guide.js';
 import { damp, clamp, lerp, vnoise, rand } from './util.js';
 
 const $ = id => document.getElementById(id);
@@ -109,6 +111,7 @@ function openLevelUp() {
   // every level heals a little
   G.hero.heal(G.hero.stats.maxHp * 0.06, false);
   G.ui.cards('level', G.choices, { level: G.level, rerolls: G.rerolls });
+  if (G.guide) G.guide.onLevelUp();
 }
 G.choose = i => {
   const st = G.state;
@@ -118,6 +121,7 @@ G.choose = i => {
   G.build.apply(c);
   G.audio.play('select');
   G.hud.refreshBuild();
+  if (G.guide) G.guide.onPick();
   closeCards();
   if (st === 'levelup' && G.pendingLevels > 0) setTimeout(() => { if (G.state === 'play') G.tryLevelUp(); }, 140);
 };
@@ -266,6 +270,8 @@ G.startRun = async (id, section = G.meta.unlocked || 1, snap = null) => {
     for (let i = 0; i < (G.meta.ranks.glory || 0); i++) { const c = G.build.choices(1, 'glory')[0]; if (c) G.build.apply(c); }
   }
   G.hud.refreshBuild();
+  // the first-run guide starts before the island so it can hold the first wave
+  if (G.guide) G.guide.begin(!snap);
   G.runner.enterIsland(snap ? snap.island : 1);
 };
 G.continueRun = () => { const r = SAVE.run; if (r && worldFor(r.section).ready) G.startRun(r.hero, r.section, r); };
@@ -389,6 +395,7 @@ function endRun() {
   G.ui.results({ section: r.section, island: r.island, time: r.time, kills: r.kills, level: G.level, gold: r.gold, damage: r.damage, taken: r.taken });
 }
 function teardownRun() {
+  if (G.guide) G.guide.stop();
   G.fx.clearTransient();
   if (G.runner) G.runner.dispose();
   if (G.enemies) G.enemies.clear();
@@ -420,6 +427,7 @@ async function boot() {
     G.pickups = new Pickups(G);
     G.skills = new Skills(G);
     G.hud = new HUD(G);
+    G.guide = new Guide(G);
     G.runner = new Runner(G);
     G.diorama = new Diorama(G);
     G.lineup = new Lineup(G, HERO_ORDER);
@@ -435,8 +443,15 @@ async function boot() {
     G.ui.loaded();
     G.state = 'title';
     G.ui.title();
-    // fetch the other worlds' models in the background so browsing the map is instant
-    setTimeout(() => { for (const W of WORLDS) if (W.ready && W.pack) loadPack(G.assets, W.pack).catch(err => console.warn(err)); }, 400);
+    // fetch the models of the worlds the player can reach in the background, one at a time
+    // (the map loads any other world when it is browsed to)
+    setTimeout(async () => {
+      const reach = Math.max(G.meta.unlocked || 1, SAVE.run ? SAVE.run.section : 1) + 1;
+      for (const W of WORLDS) {
+        if (!W.ready || !W.pack || W.n > reach) continue;
+        try { await loadPack(G.assets, W.pack); } catch (err) { console.warn(err); }
+      }
+    }, 400);
   } catch (err) {
     console.error(err);
     G.ui.progress('ERROR: ' + err.message);
@@ -655,6 +670,7 @@ function renderFrame(rdt) {
   if (G.hero && G.state !== 'results' && G.state !== 'section') G.hud.update(frozen ? 0 : rdt);
   else G.hud.clearCanvas();
   if (OPT.nopost) renderer.render(scene, camera); else post.composer.render(rdt);
+  if (G.guide) G.guide.frame(rdt);
 }
 
 function handleKeys(inp) {
@@ -665,6 +681,7 @@ function handleKeys(inp) {
   }
   switch (G.state) {
     case 'title':
+      if (G.ui.howOpen) { if (inp.wasPressed('Escape', 'Enter')) G.ui.howTo(false); break; }
       if (G.ui.current === 'title') {
         if (inp.wasPressed('ArrowLeft', 'KeyA')) G.ui.pickWorld(G.ui.world - 1);
         if (inp.wasPressed('ArrowRight', 'KeyD')) G.ui.pickWorld(G.ui.world + 1);
@@ -701,6 +718,15 @@ function handleKeys(inp) {
   }
 }
 
+// the UI grows on big screens (1440p, ultrawide) so text and cards stay readable; phones and
+// laptops keep the 1:1 layout
+function uiScale() {
+  const k = Math.max(1, Math.min(1.6, innerWidth / 1600, innerHeight / 900));
+  document.documentElement.style.setProperty('--ui', k.toFixed(3));
+  G.uiK = k;
+}
+uiScale();
+addEventListener('resize', uiScale);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();

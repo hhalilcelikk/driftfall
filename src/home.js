@@ -6,8 +6,7 @@ import { rand, angleDamp } from './util.js';
 
 // =====================================================================================
 //  The world map's diorama: the selected section's island under its own sky, with its
-//  monsters and both bosses standing on it. Worlds still in the making show their island
-//  and palette only.
+//  monsters and both bosses standing on it.
 // =====================================================================================
 
 // where the monsters stand, as fractions of the island's half-sizes (the camera is at +z):
@@ -74,6 +73,8 @@ export class Diorama {
       e.trail = [];
       for (let i = 40; i >= 0; i--) e.trail.push({ x: x + Math.sin(i * 0.22) * 0.9, z: z - i * 0.2 });
     }
+    // the later worlds' monsters can set themselves up for the map (a pose, a trail, a glow)
+    if (TYPES[key] && TYPES[key].onPuppet) { try { TYPES[key].onPuppet(e, x, z, this.G); } catch (err) { console.error(err); } }
     this.puppets.push(e);
   }
   clear() {
@@ -92,7 +93,7 @@ export class Diorama {
       E._place(e, dt, 0);
       // and breathes
       const b = 1 + Math.sin(G.time * 1.6 + e.wob) * 0.015;
-      if (e.type.pose !== 'imp') e.model.scale.set(e.scale * (2 - b), e.scale * b, e.scale * (2 - b));
+      if (e.type.pose !== 'imp' && !e.type.noBreath) e.model.scale.set(e.scale * (2 - b), e.scale * b, e.scale * (2 - b));
     }
   }
 }

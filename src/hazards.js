@@ -166,6 +166,9 @@ class Spikes {
 }
 
 // ------------------------------------------------------------------ hazards hub
+// The later worlds add their own hazards here: { update(G, dt), clear(G), dropOwner(G, owner),
+// zones(out) / lanes(out) for the test bot }. Each is updated once per frame and cleared with the island.
+export const EXTRA = [];
 export class Hazards {
   constructor(G) {
     this.G = G;
@@ -176,20 +179,26 @@ export class Hazards {
     this.blasts = [];
   }
   // a shard / fireball thrown in an arc at (tx, tz); the landing spot is marked
-  lob(from, tx, tz, { dur = 0.95, r = 1.6, dmg = 12, pal = PAL.enemy, burn = 0 } = {}) {
+  lob(from, tx, tz, { dur = 0.95, r = 1.6, dmg = 12, pal = PAL.enemy, burn = 0, burnOpts = null, boom = null, onLand = null } = {}) {
     const d = this.G.fx.telegraph(tx, tz, r, 1, RED, RED2, true);
-    this.lobs.push({ x0: from.x, y0: from.y ?? 2.2, z0: from.z, tx, tz, t: 0, dur, r, dmg, pal, d, burn });
+    this.lobs.push({ x0: from.x, y0: from.y ?? 2.2, z0: from.z, tx, tz, t: 0, dur, r, dmg, pal, d, burn, burnOpts, boom, onLand });
   }
   // burning ground: hurts the hero while standing in it
-  burn(x, z, r, life, dps, { pal = PAL.fire, tick = 0.5 } = {}) {
+  // (other worlds: decal kind and colours, flames: false for no fire, puff: a particle callback,
+  //  slow: [k, dur] slows the hero while standing in it)
+  burn(x, z, r, life, dps, { pal = PAL.fire, tick = 0.5, decal = DECAL.lava, color = [1.6, 0.45, 0.08], color2 = [0.35, 0.05, 0.01], flames = true, puff = null, slow = null, owner = null } = {}) {
     if (this.burns.length > 40) { const o = this.burns.shift(); this.G.fx.releaseDecal(o.d); }
-    const d = this.G.fx.decal(DECAL.lava, x, z, r * 1.15, { color: [1.6, 0.45, 0.08], color2: [0.35, 0.05, 0.01], manual: true, alpha: 0.9, pull: 0.7, gain: 0.55 });
-    this.burns.push({ x, z, r, life, t: 0, dps, tick, acc: tick * 0.6, d, pal });
+    const d = this.G.fx.decal(decal, x, z, r * 1.15, { color, color2, manual: true, alpha: 0.9, pull: 0.7, gain: 0.55 });
+    const b = { x, z, r, life, t: 0, dps, tick, acc: tick * 0.6, d, pal, flames, puff, slow, owner };
+    this.burns.push(b);
+    return b;
   }
   // a marked blast that goes off after `wind`
-  blast(x, z, r, wind, dmg, pal = PAL.fire) {
+  blast(x, z, r, wind, dmg, pal = PAL.fire, { fire = true, lava = true, debris = 'rock', owner = null, onBoom = null } = {}) {
     const d = this.G.fx.telegraph(x, z, r, 1, RED, RED2, true);
-    this.blasts.push({ x, z, r, wind, t: 0, dmg, pal, d });
+    const b = { x, z, r, wind, t: 0, dmg, pal, d, fire, lava, debris, owner, onBoom };
+    this.blasts.push(b);
+    return b;
   }
   update(dt) {
     const G = this.G, H = G.hero, fx = G.fx;
@@ -206,10 +215,11 @@ export class Hazards {
       if (Math.random() < 0.7) fx.add.emit(x, y, z, 0, 0, 0, 0.35, 0.22, 0.02, [...L.pal.core, 1], null, 0, 0);
       if (k >= 1) {
         fx.releaseDecal(L.d);
-        explode(G, { x: L.tx, y: 0, z: L.tz }, L.r, L.pal, { fire: !!L.burn, lava: false, debris: 'rock', shake: 0.3, light: 0.6, smoke: 0.4 });
+        explode(G, { x: L.tx, y: 0, z: L.tz }, L.r, L.pal, Object.assign({ fire: !!L.burn, lava: false, debris: 'rock', shake: 0.3, light: 0.6, smoke: 0.4 }, L.boom || {}));
         G.audio.play('boom', 0.6);
         if (H && Math.hypot(H.pos.x - L.tx, H.pos.z - L.tz) < L.r + H.radius * 0.6) H.hurt(L.dmg, { x: L.tx, z: L.tz });
-        if (L.burn) this.burn(L.tx, L.tz, L.r * 0.8, L.burn, Math.round(L.dmg * 0.4));
+        if (L.burn) this.burn(L.tx, L.tz, L.r * 0.8, L.burn, Math.round(L.dmg * 0.4), L.burnOpts || {});
+        if (L.onLand) { try { L.onLand(G, L.tx, L.tz); } catch (err) { console.error(err); } }
         this.lobs.splice(i, 1);
       }
     }
@@ -218,9 +228,13 @@ export class Hazards {
       b.t += dt;
       b.d.u.uAlpha.value = clamp((b.life - b.t) / 0.6, 0, 0.9);
       // a few flames per patch (slugs leave many patches; keep phones happy)
-      if (Math.random() < dt * (this.burns.length > 16 ? 2.5 : 6)) fx.fire({ x: b.x + rand(-b.r, b.r) * 0.6, y: 0.1, z: b.z + rand(-b.r, b.r) * 0.6 }, 1, { size: 0.5, rise: 1.6, life: 0.6, opacity: 0.5 });
+      const rate = dt * (this.burns.length > 16 ? 2.5 : 6);
+      if (b.flames && Math.random() < rate) fx.fire({ x: b.x + rand(-b.r, b.r) * 0.6, y: 0.1, z: b.z + rand(-b.r, b.r) * 0.6 }, 1, { size: 0.5, rise: 1.6, life: 0.6, opacity: 0.5 });
+      if (b.puff && Math.random() < rate) b.puff(G, b);
       b.acc += dt;
-      if (H && b.acc >= b.tick && Math.hypot(H.pos.x - b.x, H.pos.z - b.z) < b.r + H.radius * 0.4) { b.acc = 0; H.hurt(b.dps, { x: b.x, z: b.z }); }
+      const inside = H && Math.hypot(H.pos.x - b.x, H.pos.z - b.z) < b.r + H.radius * 0.4;
+      if (inside && b.slow && H.slow) H.slow(b.slow[0], b.slow[1]);
+      if (inside && b.dps > 0 && b.acc >= b.tick) { b.acc = 0; H.hurt(b.dps, { x: b.x, z: b.z }); }
       if (b.t >= b.life) { fx.releaseDecal(b.d); this.burns.splice(i, 1); }
     }
     for (let i = this.blasts.length - 1; i >= 0; i--) {
@@ -229,16 +243,31 @@ export class Hazards {
       b.d.u.uAge.value = clamp(b.t / b.wind, 0, 1);
       if (b.t >= b.wind) {
         fx.releaseDecal(b.d);
-        explode(G, { x: b.x, y: 0, z: b.z }, b.r, b.pal, { fire: true, lava: true, debris: 'rock', shake: 0.6, light: 1 });
+        explode(G, { x: b.x, y: 0, z: b.z }, b.r, b.pal, { fire: b.fire, lava: b.lava, debris: b.debris, shake: 0.6, light: 1 });
         G.audio.play('boom');
         if (H && Math.hypot(H.pos.x - b.x, H.pos.z - b.z) < b.r + H.radius * 0.6) H.hurt(b.dmg, { x: b.x, z: b.z });
+        if (b.onBoom) { try { b.onBoom(G, b); } catch (err) { console.error(err); } }
         this.blasts.splice(i, 1);
       }
     }
+    for (const X of EXTRA) if (X.update) { try { X.update(G, dt); } catch (err) { console.error(err); } }
   }
-  dropOwner(o) { this.spikes.dropOwner(o); }
+  dropOwner(o) {
+    this.spikes.dropOwner(o);
+    // marked blasts of a dead caster are called off too
+    for (let i = this.blasts.length - 1; i >= 0; i--) if (this.blasts[i].owner && this.blasts[i].owner === o) { this.G.fx.releaseDecal(this.blasts[i].d); this.blasts.splice(i, 1); }
+    // ground patches a caster keeps up (frost, ink, pollen) go with it
+    for (let i = this.burns.length - 1; i >= 0; i--) if (this.burns[i].owner && this.burns[i].owner === o) { this.G.fx.releaseDecal(this.burns[i].d); this.burns.splice(i, 1); }
+    for (const X of EXTRA) if (X.dropOwner) { try { X.dropOwner(this.G, o); } catch (err) { console.error(err); } }
+  }
+  // danger zones for the test bot: [x, z, r] circles and [x, z, yaw, len, halfWidth] lanes
+  zones(out = [], lanes = []) {
+    for (const X of EXTRA) { if (X.zones) X.zones(out); if (X.lanes) X.lanes(lanes); }
+    return out;
+  }
   clear() {
     const fx = this.G.fx;
+    for (const X of EXTRA) if (X.clear) { try { X.clear(this.G); } catch (err) { console.error(err); } }
     this.beams.clear(); this.spikes.clear();
     for (const L of this.lobs) fx.releaseDecal(L.d);
     for (const b of this.burns) fx.releaseDecal(b.d);

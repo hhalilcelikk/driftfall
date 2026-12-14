@@ -52,6 +52,7 @@
     <div class="logo">DRIFT<span>FALL</span></div>
     <div class="home-tr">
       <div class="bank"><span id="bankGold">0</span><i class="coin-ico"></i></div>
+      <button id="howBtn" class="btn ghost small" aria-label="How to play"><span class="long">HOW TO PLAY</span><span class="short">?</span></button>
       <button id="armoryBtn" class="btn ghost small" disabled>UPGRADES</button>
       <button id="soundBtn" class="icon-btn" aria-label="Sound"></button>
     </div>
@@ -80,6 +81,19 @@
   </div>
 </div>
 <div id="busy" class="busy hidden"></div>
+
+<!-- ============================================================ how to play -->
+<div id="howto" class="overlay dim hidden">
+  <div class="modal wide howto">
+    <div class="eyebrow">HOW TO PLAY</div>
+    <h2>SURVIVE THE ISLANDS</h2>
+    <div id="howCards" class="how-cards"></div>
+    <div class="modal-foot">
+      <button id="howOk" class="btn primary small">GOT IT</button>
+      <button id="howGuide" class="btn ghost small">REPLAY THE GUIDE</button>
+    </div>
+  </div>
+</div>
 
 <!-- ============================================================ hero select -->
 <div id="select" class="overlay bottom hidden">
@@ -146,10 +160,10 @@
 <div id="section" class="overlay dim hidden">
   <div class="modal wide">
     <div class="eyebrow" id="secEyebrow">SECTION 1</div>
-    <h2>SECTION CLEARED</h2>
+    <h2 id="secTitle">SECTION CLEARED</h2>
     <div class="where" id="secNext"></div>
     <div id="secStats" class="res-stats"></div>
-    <div class="sub-head"><span>UPGRADE BEFORE THE NEXT SECTION</span><div class="bank"><span id="secGold">0</span><i class="coin-ico"></i></div></div>
+    <div class="sub-head"><span id="secArmHead">UPGRADE BEFORE THE NEXT SECTION</span><div class="bank"><span id="secGold">0</span><i class="coin-ico"></i></div></div>
     <div id="secArm" class="arm-list"></div>
     <div class="modal-foot">
       <button id="nextBtn" class="btn primary small">ENTER SECTION 2</button>

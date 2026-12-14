@@ -49,22 +49,26 @@ You choose 1 of 3 on every level-up. Chests, the angel and the devil also give t
 - **Auto abilities (levels I to III):** Frost Nova, Meteor, Orbit Blades, Ward Sigil, Orbital Strike, Chain Spark, Spirit Wisps, Moon Glaive, Storm Totem, Ember Trail, Arrow Rain.
 - **Devil only:** Extra Life, Phase Shots (fly through obstacles), Starfall.
 
+## First run and HOW TO PLAY
+
+The first island of your first run is a guided tour. A big animated card and markers in the world take you through it one step at a time: how to move, what the red warning marks mean (the first monsters fall in slow motion), stopping to shoot, picking a level-up ability, walking into the portal, and a few tips on island 2. You can skip it at any time. The HOW TO PLAY button on the map shows the same cards and can switch the guide on again for your next run.
+
 ## Sections
 
-Ten sections are planned. The first three are playable; the rest are on the map, marked "in the making".
+Ten sections, each its own world. Clear one to unlock the next; clearing section 10 finishes the game.
 
 | # | Section | Look | Monsters | Bosses (island 5 / island 10) |
 | --- | --- | --- | --- | --- |
 | 1 | Mossfall Reach | mossy forest, still ponds, teal nebula | Mites, Ravagers, Wisps, Spitters, Colossi | Mossback Colossus / Colossus Prime |
 | 2 | Amethyst Hollow | violet crystal caves, glowing crystal pools | Crystal Crawlers, Geode Bats, Shard Golems, Prism Turrets | Crystal Matriarch / The Prism Heart |
 | 3 | Cinder Shelf | black basalt, lava rivers, rising ash | Magma Slugs, Fire Imps, Cinder Bombs, Obsidian Brutes | The Molten Wyrm / The Ashen King |
-| 4 | Frostveil Peaks | snow, ice and pines | in the making | |
-| 5 | Tidebreak Atoll | beach, coral and tide pools | in the making | |
-| 6 | Sunscorch Dunes | desert ruins | in the making | |
-| 7 | Rotbloom Mire | toxic swamp | in the making | |
-| 8 | Brass Foundry | gears, pipes and steam | in the making | |
-| 9 | Gravewind Hollow | haunted graveyard | in the making | |
-| 10 | Voidheart | shattered void rock | in the making | |
+| 4 | Frostveil Peaks | snowfields, frozen pines, cracked ice lakes, falling snow | Frost Wolves, Ice Sprites, Yetis, Frozen Golems | The Glacier Titan / The Frost Wyrm |
+| 5 | Tidebreak Atoll | sand, coral groves, glowing tide pools | Crabs, Pufferfish, Jellyfish, Sirens | The Coral Leviathan / The Kraken |
+| 6 | Sunscorch Dunes | dunes, half-buried temples, an oasis, drifting sand | Scorpions, Sandworms, Mummies, Dust Devils | The Sphinx / The Sand Wyrm |
+| 7 | Rotbloom Mire | giant rotting flowers, toxic bog, rising spores | Spore Toads, Snapping Plants, Bog Zombies, Swarm Flies | Mother Bloom / The Bog Hag |
+| 8 | Brass Foundry | gear towers, pipes, steam vents, molten brass | Drones, Rolling Cogs, Turrets, Steam Golems | The Engine / The Clockwork Titan |
+| 9 | Gravewind Hollow | tombstones, dead trees, ghost lanterns, violet fog | Ghosts, Skeleton Archers, Bats, Gargoyles | The Lich / The Bone Dragon |
+| 10 | Voidheart | shattered void rock, rune monoliths, rifts | Void Eyes, Shadow Stalkers, Star Wraiths, Rift Spawners | The Void Herald / The Devourer |
 
 Water, crystal and lava pools block walking but not shots.
 
@@ -89,12 +93,61 @@ Water, crystal and lava pools block walking but not shots.
 - **Cinder Bomb:** rolls at you and goes off next to you after a warning circle. Shoot it early: a bomb killed at range makes a smaller blast.
 - **Obsidian Brute:** charges down a long marked lane. If it hits a rock it is stunned.
 
+**Frostveil Peaks**
+- **Frost Wolf:** lopes around you, marks a lane, then pounces down it.
+- **Ice Sprite:** marks a circle under you; a freezing burst leaves a patch that slows you.
+- **Yeti:** hurls snow boulders, and pounds the ground when you get close.
+- **Frozen Golem:** slams a line of ice spikes toward you.
+
+**Tidebreak Atoll**
+- **Crab:** scuttles sideways, then marks a lane and snip-dashes.
+- **Pufferfish:** swells up, then bursts into a ring of spines.
+- **Jellyfish:** pulses an electric ring around itself.
+- **Siren:** sings a wall of orbs with one gap, and fires water lances.
+
+**Sunscorch Dunes**
+- **Scorpion:** raises its tail, marks a lane, then stings down it.
+- **Sandworm:** burrows and surfaces under your feet. Shoot it while it is up.
+- **Mummy:** shambles close and lashes bandages down a lane.
+- **Dust Devil:** wanders in curves and leaves slowing sand.
+
+**Rotbloom Mire**
+- **Spore Toad:** hops in, then spits a glob that leaves a toxic puddle.
+- **Snapping Plant:** rooted; snaps a marked cone, or spits three seeds.
+- **Bog Zombie:** shambles, then lurches down a marked lane, and leaves a puddle when it dies.
+- **Swarm Flies:** a fast, erratic cluster; touch damage only.
+
+**Brass Foundry**
+- **Drone:** strafes around you; its eye swells, then it fires two bolts.
+- **Rolling Cog:** marks a lane, then rolls down it.
+- **Turret:** rooted; lobs marked mortar shells at your spot.
+- **Steam Golem:** vents a steam cone, then charges a lane.
+
+**Gravewind Hollow**
+- **Ghost:** fades out and claws you from right beside you; it drifts through walls.
+- **Skeleton Archer:** marks a lane and shoots; a second arrow leads your run.
+- **Bat:** flits about, then dives through the lane it marks.
+- **Gargoyle:** stone until you come close, then it leaps onto you.
+
+**Voidheart**
+- **Void Eye:** drifts in the dark, marks a lane, then fires a beam down it.
+- **Shadow Stalker:** blinks in behind you, marks an arc, then slashes.
+- **Star Wraith:** circles at range and sends turning rings of star orbs.
+- **Rift Spawner:** a rooted tear that spits out stalkers. Destroy it.
+
 **Bosses.** Every boss has its own move list and gets faster and meaner below half health. Every move is marked on the ground first, and standing still gets you hit, so you have to read and dodge:
 - leaps that land in a marked circle, charges down a marked lane, fans of orbs inside a cone drawn on the ground, three-armed spirals to circle with, shockwave rings whose gaps show at the boss's feet before each ring rolls out (two rings, three when enraged; they stop at the thin line drawn around the boss, so stepping beyond it is safe too), meteors that follow you, and summons;
 - the Crystal Matriarch adds lines of crystal spikes that erupt toward you (step into the gap between two lines; enraged, a second volley lands in those gaps);
 - the Prism Heart sweeps a laser across the island (the cone on the ground shows its path);
 - the Molten Wyrm dives underground and erupts under you, and breathes a cone of fire;
-- the Ashen King charges, breathes fire and calls meteors.
+- the Ashen King charges, breathes fire and calls meteors;
+- the Glacier Titan sends avalanches rolling down marked lanes and rains icicles; the Frost Wyrm dives under the snow, raises closing walls of ice and calls a blizzard;
+- the Coral Leviathan dives under the sand and drives a tidal wall across the island with gaps to slip through; the Kraken slams tentacles down marked strips, pulls you toward it with a whirlpool and spills slowing ink;
+- the Sphinx asks its riddle (three of four quarters of the island blast; find the safe one) and sweeps its gaze; the Sand Wyrm raises sandstorm lanes and opens a sinkhole that drags you in;
+- Mother Bloom lobs pollen that leaves slowing puddles and sends roots erupting after you; the Bog Hag throws cauldron blobs and blinks away, leaving a cursed circle behind;
+- the Engine slams pistons in a checkerboard and turns steam jets; the Clockwork Titan swings two clock-hand beams around itself and launches saw blades;
+- the Lich sends souls at you one by one and blinks away with a nova; the Bone Dragon raises graves in rows with safe lanes between them and beats a gust of wind;
+- the Void Herald opens rifts that fire beams across the island and blinks behind you; the Devourer, the last boss, drags you toward its maw and collapses the island zone by zone.
 
 When a monster dies, the warnings for its attacks that have not fired yet disappear with it.
 
@@ -163,6 +216,9 @@ src/abilities.js          stop-to-shoot basic attack, shot modifiers, on-hit ele
 src/heroes.js             hero rig and procedural animation, movement, lineup on the select screen
 src/enemies.js            monsters: spawning, movement, Mossfall behaviours and poses, elites
 src/foes.js               the Amethyst Hollow and Cinder Shelf monsters: stats, behaviours, poses
+src/w/w4.js ... w10.js    worlds 4 to 10, one module each: world definition, monsters, behaviours, poses, boss moves
+src/w/index.js            merges the world modules into the shared tables at load
+src/guide.js              the first-run guide (cards, world markers, slow motion) and the HOW TO PLAY cards
 src/bosses.js             boss brains and moves (leap, charge, fan, spiral, rings, meteors, spikes, sweep, burrow, breath)
 src/hazards.js            enemy hazards: beams, crystal spikes, lobbed shards, burning ground, delayed blasts
 src/combat.js             palettes, layered hit and explosion effects, projectiles (swept hits)
@@ -175,6 +231,7 @@ src/hud.js, src/ui.js     HUD and screens
 src/audio.js              procedural sound effects (no music)
 blender/build_assets.py   builds the shared models (heroes, Mossfall monsters, props) and exports assets/models/*.glb
 blender/build_worlds.py   builds the Amethyst Hollow (w2.glb) and Cinder Shelf (w3.glb) packs; uses blender/lib_build.py
+blender/build_w4.py ...   build the packs of worlds 4 to 10 (w4.glb ... w10.glb)
 _t/island.html            island preview page for checking shapes and layouts
 ```
 
@@ -185,6 +242,7 @@ Open Blender with the MCP add-on, or run headless:
 ```bash
 blender --background --python blender/build_assets.py
 blender --background --python blender/build_worlds.py
+blender --background --python blender/build_w4.py   # and so on, up to build_w10.py
 ```
 
-They write the models in `assets/models/`. Each section past the first has its own pack (`w2.glb`, `w3.glb`), loaded when it is first needed. Islands are no longer models: `src/island.js` builds them in the browser.
+They write the models in `assets/models/`. Each section past the first has its own pack (`w2.glb` to `w10.glb`), loaded when it is first needed. Islands are no longer models: `src/island.js` builds them in the browser.

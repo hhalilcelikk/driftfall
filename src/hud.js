@@ -98,7 +98,9 @@ export class HUD {
   }
 
   _draw(dt) {
-    const c = this.ctx, cam = this.G.camera, W = this.canvas.width, Hh = this.canvas.height, dpr = this.dpr, G = this.G, H = G.hero;
+    const c = this.ctx, cam = this.G.camera, W = this.canvas.width, Hh = this.canvas.height, G = this.G, H = G.hero;
+    // sizes follow the UI scale on big screens; the touch stick below uses the plain pixel ratio
+    const dpr = this.dpr * (G.uiK || 1);
     c.clearRect(0, 0, W, Hh);
     // ---- hero HP bar over the head
     if (H && !H.dead && G.state !== 'portal' && H.model.visible) {
@@ -146,8 +148,8 @@ export class HUD {
     // ---- touch stick
     const S = G.input.stick;
     if (S.active) {
-      const R = G.input.R * dpr;
-      const ox = S.ox * dpr, oy = S.oy * dpr;
+      const R = G.input.R * this.dpr;
+      const ox = S.ox * this.dpr, oy = S.oy * this.dpr;
       c.beginPath(); c.arc(ox, oy, R, 0, Math.PI * 2);
       c.fillStyle = 'rgba(160, 220, 255, 0.07)'; c.fill();
       c.lineWidth = 2 * dpr; c.strokeStyle = 'rgba(170, 230, 255, 0.35)'; c.stroke();
